@@ -5,6 +5,11 @@ function  love.load()
 	testButton = buttonLib:newCircleButton(100,100,10)
 	testButton2 = buttonLib:newRectangleButton(200,200,100,20)
 	testButton3 = buttonLib:newImageButton(300,300,img)
+	testButton3.bind = testBind
+end
+
+function testBind()
+	print('this function was binded')
 end
 
 function love.update(dt)
@@ -15,7 +20,7 @@ function love.update(dt)
 
 	testButton:update(dt)
 	testButton2:update(dt)
-	--testButton3:update(dt)
+	testButton3:update(dt)
 	--testButton2.color = {1,1,0}
 	--[[if testButton2.isHovered then
 		testButton2.color = {1,0,1,1}

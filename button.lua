@@ -39,7 +39,7 @@ function Button:update(dt)
 
 	if self.isHovered and love.mouse.isDown(1) and not self.isClicked then
 		-- do sometin
-		print('fuc me')
+		self.bind()
 		self.isClicked = true
 	end
 	-- reset the click and sht
@@ -79,6 +79,7 @@ function Button:newCircleButton(x,y,radius) --creates a new circle button
 	button.hoverColor = {1,1,1,.3}
 	button.currentColor = button.color
 	button.clickSound = ''
+	button.isClicked = 0
 
 	return button
 end
@@ -97,6 +98,7 @@ function Button:newRectangleButton(x,y,width,height) --creates a new rectangle b
 	button.hoverColor = {1,1,1,.3}
 	button.currentColor = button.color
 	button.clickSound = ''
+	button.isClicked = 0
 
 	return button
 end
@@ -120,6 +122,7 @@ function Button:newImageButton(x,y,image)
 	button.currentColor = button.color
 	button.clickSound = ''
 	button.isClicked = 0
+	button.bind = function() print('No binded function') end
 
 	return button
 end
