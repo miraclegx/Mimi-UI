@@ -38,7 +38,7 @@ function Button:update(dt)
 	end
 
 	if self.isHovered and love.mouse.isDown(1) and not self.isClicked then
-		-- do sometin
+		if self.clickSound then love.audio.play(self.clickSound) end
 		self.bind()
 		self.isClicked = true
 	end
@@ -78,8 +78,9 @@ function Button:newCircleButton(x,y,radius) --creates a new circle button
 	button.color = {1,1,1,1}
 	button.hoverColor = {1,1,1,.3}
 	button.currentColor = button.color
-	button.clickSound = ''
-	button.isClicked = 0
+	button.clickSound = false
+	button.isClicked = false
+	button.bind = function() print('No binded function') end
 
 	return button
 end
@@ -97,8 +98,9 @@ function Button:newRectangleButton(x,y,width,height) --creates a new rectangle b
 	button.color = {1,1,1,1}
 	button.hoverColor = {1,1,1,.3}
 	button.currentColor = button.color
-	button.clickSound = ''
-	button.isClicked = 0
+	button.clickSound = false
+	button.isClicked = false
+	button.bind = function() print('No binded function') end
 
 	return button
 end
@@ -120,8 +122,8 @@ function Button:newImageButton(x,y,image)
 	button.color = {1,1,1,1}
 	button.hoverColor = {1,1,1,.3}
 	button.currentColor = button.color
-	button.clickSound = ''
-	button.isClicked = 0
+	button.clickSound = false
+	button.isClicked = false
 	button.bind = function() print('No binded function') end
 
 	return button
