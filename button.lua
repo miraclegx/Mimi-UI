@@ -1,133 +1,131 @@
 local Button = {}
 Button.__index = Button 
 
+--- shared initialization for all button types
+local function initButton(button)
+    button.isVisible = true
+    button.isHovered = false
+    button.isClicked = false
+    button.color = {1, 1, 1, 1}
+    button.hoverColor = {1, 1, 1, 0.8}
+    button.currentColor = button.color
+    button.clickSound = nil
+    -- New functionality properties
+    button.clickCount = 0
+    button.lastClickTime = 0
+    button.clickDelay = 0.3 -- Seconds allowed between clicks
+    button.shakeTimer = 0
+    -- function callbacks
+    button.bind = function(count) print('Pressed! Count: ' .. count) end
+    button.onReleased = function() end
+    
+    return setmetatable(button, Button)
+end
+
 function Button:update(dt)
-	local mouseX,mouseY = love.mouse.getPosition()
-	
-	if self.type == 'rectangle' then
-		if mouseX > self.x and mouseX < self.width + self.x and mouseY > self.y and mouseY < self.height + self.y then
-			self.isHovered = true
-			self.currentColor = self.hoverColor
-		else 
-			self.isHovered = false
-			self.currentColor = self.color
-		 end
-	elseif self.type == 'image' then
-		local width = self.width*self.scaleX
-		local height = self.height*self.scaleY
+    if not self.isVisible then return end
 
-		if mouseX > self.x and mouseX < width + self.x and mouseY > self.y and mouseY < height + self.y then
-			self.isHovered = true
-			self.currentColor = self.hoverColor
-		else 
-			self.isHovered = false
-			self.currentColor = self.color
-		end
-	elseif self.type == 'circle' then
-		--- do circle shit
-		local dx = mouseX - self.x
-	local dy = mouseY - self.y
-	if dx*dx + dy*dy <= self.radius*self.radius then
-    	self.isHovered = true
-    	self.currentColor = self.hoverColor
-	else
-    	self.isHovered = false
-    	self.currentColor = self.color
-	end
+    local mouseX, mouseY = love.mouse.getPosition()
+    local hover = false -- why create anoda variable for hover? when we could roll with self.isHovered
 
-	end
+    -- 1. Collision Detection
+    if self.type == 'circle' then
+        local dx, dy = mouseX - self.x, mouseY - self.y
+        hover = (dx*dx + dy*dy <= self.radius*self.radius)
+    else-- yes an ai wrote dis and i'm lost
+        local w = self.type == 'image' and (self.width * self.scaleX) or self.width
+        local h = self.type == 'image' and (self.height * self.scaleY) or self.height
+        if mouseX > self.x and mouseX < self.x + w and mouseY > self.y and mouseY < self.y + h then
+            hover = true
+        end
+    end
 
-	if self.isHovered and love.mouse.isDown(1) and not self.isClicked then
-		if self.clickSound then love.audio.play(self.clickSound) end
-		self.bind()
-		self.isClicked = true
-	end
-	-- reset the click and sht
-	if not love.mouse.isDown(1) then
-		self.isClicked = false
-	end
-end 	
+    -- 2. Shake and Hover State
+    self.isHovered = hover
+    if self.isHovered then
+        self.shakeTimer = self.shakeTimer + dt
+        self.currentColor = self.hoverColor
+    else
+        self.shakeTimer = 0
+        self.currentColor = self.color
+    end
+
+    -- 3. Click Logic (Multiple Clicks)
+    local mouseDown = love.mouse.isDown(1) -- and again
+    
+    if self.isHovered and mouseDown and not self.isClicked then
+        self.isClicked = true
+        
+        -- Multi-click timing logic
+        local currentTime = love.timer.getTime()
+        if currentTime - self.lastClickTime < self.clickDelay then
+            self.clickCount = self.clickCount + 1
+        else
+            self.clickCount = 1
+        end
+        self.lastClickTime = currentTime
+
+        if self.clickSound then love.audio.play(self.clickSound) end
+        self.bind(self.clickCount) -- Pass count to your function
+    end
+
+    -- 4. Release Logic
+    if not mouseDown and self.isClicked then
+        self.isClicked = false
+        if self.isHovered then
+            self.onReleased()
+        end
+    end
+end
 
 function Button:draw()
-	if self.isVisible then
-		if self.type == 'circle' then
-			love.graphics.setColor(self.currentColor)
-			love.graphics.circle('fill',self.x,self.y,self.radius)
-			love.graphics.setColor(1,1,1,1)
-		elseif self.type == 'rectangle' then
-			love.graphics.setColor(self.currentColor)
-			love.graphics.rectangle('fill',self.x,self.y,self.width,self.height)
-			love.graphics.setColor(1,1,1,1)
-		elseif self.type == 'image' then
-			love.graphics.setColor(self.currentColor)
-			love.graphics.draw(self.image,self.x,self.y,self.angle,self.scaleX,self.scaleY)
-			love.graphics.setColor(1,1,1,1)
-		end
-	end
+    if not self.isVisible then return end
+
+    -- Calculate Shake Offset (only if hovered)
+    local ox, oy = 0, 0
+    if self.isHovered then
+        -- math.sin(time * speed) * intensity
+        ox = math.sin(self.shakeTimer * 60) * 2
+        oy = math.cos(self.shakeTimer * 45) * 2
+    end
+
+    love.graphics.setColor(self.currentColor)
+
+    if self.type == 'circle' then
+        love.graphics.circle('fill', self.x + ox, self.y + oy, self.radius)
+    elseif self.type == 'rectangle' then
+        love.graphics.rectangle('fill', self.x + ox, self.y + oy, self.width, self.height)
+    elseif self.type == 'image' then
+        love.graphics.draw(self.image, self.x + ox, self.y + oy, self.angle or 0, self.scaleX, self.scaleY)
+    end
+
+    love.graphics.setColor(1, 1, 1, 1)
 end
 
-function Button:newCircleButton(x,y,radius) --creates a new circle button
-	local button = setmetatable({},Button)
-
-	button.type = 'circle'
-	button.x = x
-	button.y = y
-	button.radius = radius
-	button.isVisible = true
-	button.isHovered = false
-	button.color = {1,1,1,1}
-	button.hoverColor = {1,1,1,.3}
-	button.currentColor = button.color
-	button.clickSound = false
-	button.isClicked = false
-	button.bind = function() print('No binded function') end
-
-	return button
+-- fuckers :)
+function Button:newCircleButton(x, y, radius)
+    return initButton({
+        type = 'circle',
+        x = x, y = y, radius = radius
+    })
 end
 
-function Button:newRectangleButton(x,y,width,height) --creates a new rectangle button
-	local button = setmetatable({},Button)
-
-	button.type = 'rectangle'
-	button.x = x
-	button.y = y
-	button.width = width
-	button.height = height
-	button.isVisible = true
-	button.isHovered = false
-	button.color = {1,1,1,1}
-	button.hoverColor = {1,1,1,.3}
-	button.currentColor = button.color
-	button.clickSound = false
-	button.isClicked = false
-	button.bind = function() print('No binded function') end
-
-	return button
+function Button:newRectangleButton(x, y, width, height)
+    return initButton({
+        type = 'rectangle',
+        x = x, y = y, width = width, height = height
+    })
 end
 
-function Button:newImageButton(x,y,image)
-	local button = setmetatable({},Button)
-
-	button.type = 'image'
-	button.x = x
-	button.y = y
-	button.image = image
-	button.scaleX = 1
-	button.scaleY = 1
-	button.width = image:getWidth()
-	button.height =image:getHeight()
-	button.angle = 0
-	button.isVisible = true
-	button.isHovered = false
-	button.color = {1,1,1,1}
-	button.hoverColor = {1,1,1,.3}
-	button.currentColor = button.color
-	button.clickSound = false
-	button.isClicked = false
-	button.bind = function() print('No binded function') end
-
-	return button
+function Button:newImageButton(x, y, image)
+    return initButton({
+        type = 'image',
+        x = x, y = y,
+        image = image,
+        scaleX = 1, scaleY = 1,
+        width = image:getWidth(),
+        height = image:getHeight()
+    })
 end
-
 
 return Button
