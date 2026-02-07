@@ -5,11 +5,11 @@ function  love.load()
 	testButton = buttonLib:newCircleButton(100,100,10)
 	testButton2 = buttonLib:newRectangleButton(200,200,100,20)
 	testButton3 = buttonLib:newImageButton(300,300,img)
-	testButton3.bind = testBind
+	testButton2.bindToClick = testBind
 end
 
 function testBind()
-	print('this function was binded')
+	testButton2.color = {1,0,1}
 end
 
 function love.update(dt)

@@ -7,23 +7,22 @@ local function initButton(button)
     button.isHovered = false
     button.isClicked = false
     button.color = {1, 1, 1, 1}
-    button.hoverColor = {1, 1, 1, 0.8}
+    button.hoverColor = button.color
     button.currentColor = button.color
     button.clickSound = nil
-    -- New functionality properties
     button.clickCount = 0
     button.lastClickTime = 0
     button.clickDelay = 0.3 -- Seconds allowed between clicks
     button.shakeTimer = 0
     -- function callbacks
-    button.bind = function(count) print('Pressed! Count: ' .. count) end
-    button.onReleased = function() end
+    button.bindToClick = function() print('Button was clicked,you have not binded a function yet :)') end
+    button.onReleased = function() print('Button was released, you have not binded a function yet :)') end
     
     return setmetatable(button, Button)
 end
 
 function Button:update(dt)
-    if not self.isVisible then return end
+    if self.isVisible == false then return end
 
     local mouseX, mouseY = love.mouse.getPosition()
     local hover = false -- why create anoda variable for hover? when we could roll with self.isHovered
@@ -31,46 +30,45 @@ function Button:update(dt)
     -- 1. Collision Detection
     if self.type == 'circle' then
         local dx, dy = mouseX - self.x, mouseY - self.y
-        hover = (dx*dx + dy*dy <= self.radius*self.radius)
+        self.isHovered = (dx*dx + dy*dy <= self.radius*self.radius)
     else-- yes an ai wrote dis and i'm lost
         local w = self.type == 'image' and (self.width * self.scaleX) or self.width
         local h = self.type == 'image' and (self.height * self.scaleY) or self.height
         if mouseX > self.x and mouseX < self.x + w and mouseY > self.y and mouseY < self.y + h then
-            hover = true
+            self.isHovered = true -- hol am first
+        else self.isHovered = false
         end
     end
 
     -- 2. Shake and Hover State
-    self.isHovered = hover
+    --self.isHovered = hover
     if self.isHovered then
         self.shakeTimer = self.shakeTimer + dt
+        self.hoverColor = {self.currentColor[1],self.currentColor[2],self.currentColor[3],.8}
         self.currentColor = self.hoverColor
     else
         self.shakeTimer = 0
         self.currentColor = self.color
     end
 
-    -- 3. Click Logic (Multiple Clicks)
-    local mouseDown = love.mouse.isDown(1) -- and again
-    
-    if self.isHovered and mouseDown and not self.isClicked then
+     --click sht  
+    if self.isHovered and love.mouse.isDown(1) and not self.isClicked then
         self.isClicked = true
-        
-        -- Multi-click timing logic
-        local currentTime = love.timer.getTime()
+
+        if self.clickSound then love.audio.play(self.clickSound) end
+        self.bindToClick()
+        --multi-click sht
+        --[[local currentTime = love.timer.getTime()
         if currentTime - self.lastClickTime < self.clickDelay then
             self.clickCount = self.clickCount + 1
         else
             self.clickCount = 1
         end
-        self.lastClickTime = currentTime
-
-        if self.clickSound then love.audio.play(self.clickSound) end
-        self.bind(self.clickCount) -- Pass count to your function
+        self.lastClickTime = currentTime]]
+        
     end
-
-    -- 4. Release Logic
-    if not mouseDown and self.isClicked then
+    -- button released sht
+    if love.mouse.isDown == false and self.isClicked then
         self.isClicked = false
         if self.isHovered then
             self.onReleased()
